@@ -30,3 +30,12 @@ Open [`index.html`](index.html) in any modern browser — no build step or serve
   - **Hot Tea / Milk**: Sobers you up and lightens the sleigh.
 - **Procedural Web Audio SFX**: Zero external sound files needed, with a mute toggle.
 - **High Score Persistence**: Saved locally in `localStorage`.
+
+## Deployment (GitHub Pages)
+
+Merges and pushes to `main` automatically publish the static site via [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) (manual runs are also supported via **workflow_dispatch**).
+
+One-time repository setup:
+1. Open **Settings → Pages** in the GitHub repository.
+2. Under **Build and deployment → Source**, choose **GitHub Actions**.
+3. Once pushed to `main`, the game will be published at `https://smudge1977.github.io/christmasdrop/`.
