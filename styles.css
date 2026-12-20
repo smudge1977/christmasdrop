@@ -250,6 +250,8 @@ body {
   background: rgba(7, 11, 24, 0.68);
   backdrop-filter: blur(6px);
   z-index: 10;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .overlay[hidden] {
@@ -484,10 +486,18 @@ body {
   .hud {
     padding: 5px 6px;
   }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    align-items: flex-start;
+    padding: 14px;
+  }
   .guide-grid {
     grid-template-columns: 1fr;
   }
   .card {
+    margin: auto 0;
     padding: 18px 16px;
   }
   .stats-grid {
