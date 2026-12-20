@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChristmasDrop — Sleigh Invaders</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23172042'/%3E%3Crect x='14' y='26' width='36' height='24' rx='4' fill='%23dc2626'/%3E%3Crect x='28' y='26' width='8' height='24' fill='%23facc15'/%3E%3Crect x='14' y='34' width='36' height='7' fill='%23facc15'/%3E%3Cpath d='M32 26c-4-9-14-11-14-4 0 5 14 4 14 4zm0 0c4-9 14-11 14-4 0 5-14 4-14 4z' fill='%23facc15'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="viewport">
+    <div class="cabinet">
+      <header class="hud" aria-label="Game status">
+        <div class="hud-group">
+          <div class="hud-pill hud-score">
+            <span class="hud-label">Score</span>
+            <strong id="hudScore">0</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Best</span>
+            <strong id="hudBest">0</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Wave</span>
+            <strong id="hudWave">1</strong>
+          </div>
+          <div class="hud-pill hud-combo" id="hudComboWrap" hidden>
+            <span class="hud-label">Streak</span>
+            <strong id="hudCombo">x1</strong>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div class="hud-pill hud-sack" id="hudSackWrap">
+            <span class="hud-label">Sack</span>
+            <div class="sack-bar" aria-hidden="true">
+              <div class="sack-fill" id="sackFill"></div>
+            </div>
+            <strong id="hudSack">12/12</strong>
+          </div>
+
+          <div class="hud-pill hud-meter" id="hudSherryWrap" title="Sherry level: tipsy steering, 2x score when bold!">
+            <span class="meter-icon" aria-hidden="true">🥃</span>
+            <div class="mini-track">
+              <div class="mini-fill sherry-fill" id="sherryFill"></div>
+            </div>
+          </div>
+
+          <div class="hud-pill hud-meter" id="hudPieWrap" title="Mince pies: heavier sleigh, faster drops, burp blast at max!">
+            <span class="meter-icon" aria-hidden="true">🥧</span>
+            <div class="mini-track">
+              <div class="mini-fill pie-fill" id="pieFill"></div>
+            </div>
+          </div>
+
+          <div class="hud-pill hud-wind" id="hudWindWrap" title="Wind direction">
+            <span class="hud-label">Wind</span>
+            <strong id="hudWind">Calm</strong>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <div class="hud-pill hud-lives" aria-label="Lives">
+            <span id="hudLives">♥♥♥</span>
+          </div>
+          <button class="icon-btn" id="btnMute" type="button" title="Toggle sound (M)" aria-label="Toggle sound">🔊</button>
+          <button class="icon-btn" id="btnPause" type="button" title="Pause (P)" aria-label="Pause game">⏸</button>
+        </div>
+      </header>
+
+      <div class="stage">
+        <canvas id="gameCanvas" width="960" height="600" aria-label="ChristmasDrop game canvas"></canvas>
+
+        <!-- Start Screen Overlay -->
+        <section class="overlay" id="overlayStart">
+          <div class="card card-start">
+            <div class="badge">NORTH POLE ARCADE</div>
+            <h1 class="title">Christmas<span>Drop</span></h1>
+            <p class="subtitle">
+              Fly Santa's sleigh like a rooftop Space Invaders run. Drop presents down glowing chimneys, dodge rogue reindeer, restock from elf parachutes, and try not to overdo the sherry or mince pies.
+            </p>
+
+            <div class="guide-grid">
+              <div class="guide-item">
+                <span class="guide-emoji">🎁</span>
+                <div>
+                  <strong>Drop Presents</strong>
+                  <small>Hit lit chimneys. Avoid roaring fires.</small>
+                </div>
+              </div>
+              <div class="guide-item">
+                <span class="guide-emoji">🦌</span>
+                <div>
+                  <strong>Reindeer Chaos</strong>
+                  <small>Dodge dashers, glare &amp; antler bank shots.</small>
+                </div>
+              </div>
+              <div class="guide-item">
+                <span class="guide-emoji">🪂</span>
+                <div>
+                  <strong>Elf Restocks</strong>
+                  <small>Catch flying sacks before you run dry.</small>
+                </div>
+              </div>
+              <div class="guide-item">
+                <span class="guide-emoji">🥃🥧</span>
+                <div>
+                  <strong>Chimney Treats</strong>
+                  <small>Sherry wobbles (2x pts). Pies weigh you down.</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <span class="kbd">← → ↑ ↓ / WASD</span> Fly
+              <span class="sep">•</span>
+              <span class="kbd">Space</span> Drop Present
+              <span class="sep">•</span>
+              <span class="kbd">P</span> Pause
+              <span class="sep">•</span>
+              <span class="kbd">Mouse / Touch</span> Supported
+            </div>
+
+            <button class="btn-primary" id="btnStart" type="button">Launch Sleigh</button>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section class="overlay" id="overlayPause" hidden>
+          <div class="card card-compact">
+            <div class="badge">SLEIGH HOVERING</div>
+            <h2 class="overlay-title">Paused</h2>
+            <p class="subtitle">Grab a mug of tea and catch your breath.</p>
+            <div class="btn-row">
+              <button class="btn-primary" id="btnResume" type="button">Resume Flight</button>
+              <button class="btn-secondary" id="btnRestartPause" type="button">Restart</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section class="overlay" id="overlayGameOver" hidden>
+          <div class="card card-compact">
+            <div class="badge badge-warn" id="gameOverBadge">ROOFTOP EMERGENCY</div>
+            <h2 class="overlay-title">Christmas Wrapped!</h2>
+            <p class="subtitle" id="gameOverQuip">Santa parked the sleigh in a snowbank.</p>
+
+            <div class="stats-grid">
+              <div class="stat">
+                <span class="stat-label">Final Score</span>
+                <strong id="statScore">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Best Score</span>
+                <strong id="statBest">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Delivered</span>
+                <strong id="statDelivered">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Bank Shots</span>
+                <strong id="statBanks">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Sherries Sip'd</span>
+                <strong id="statSherries">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Mince Pies</span>
+                <strong id="statPies">0</strong>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn-primary" id="btnRestart" type="button">Fly Again</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mobile quick drop button shown only on touch/narrow -->
+        <button class="touch-drop" id="btnTouchDrop" type="button" aria-label="Drop present">🎁</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
