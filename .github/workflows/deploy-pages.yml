@@ -18,8 +18,10 @@ jobs:
     name: Publish static game
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Stage static site files
         run: |
@@ -38,3 +40,8 @@ jobs:
           publish_dir: ./_site
           publish_branch: gh-pages
           keep_files: true
+
+      - name: Write live URL to job summary
+        run: |
+          echo "### Live Site URL (main)" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" >> "$GITHUB_STEP_SUMMARY"

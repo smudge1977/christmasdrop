@@ -1,0 +1,136 @@
+name: Deploy Versioned Path (Tag / Branch)
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - gh-pages
+    tags:
+      - '*'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref (tag, branch, or commit SHA) to publish
+        required: true
+        type: string
+      destination:
+        description: Target subpath on gh-pages (optional; defaults to tag name or branch/<slug>)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy-version:
+    name: Publish static game subpath
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Resolve destination subpath
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_REF: ${{ inputs.ref }}
+          INPUT_DEST: ${{ inputs.destination }}
+        run: |
+          set -euo pipefail
+
+          sanitize() {
+            printf '%s' "$1" \
+              | sed -E 's|/|-|g; s|[^A-Za-z0-9._-]|-|g; s|-+|-|g; s|^-+||; s|-+$||'
+          }
+
+          if [ -n "${INPUT_DEST}" ]; then
+            dest="${INPUT_DEST#/}"
+            dest="${dest%/}"
+          elif [ "${EVENT_NAME}" = "push" ] && [ "${REF_TYPE}" = "tag" ]; then
+            dest="$(sanitize "${REF_NAME}")"
+          elif [ "${EVENT_NAME}" = "push" ] && [ "${REF_TYPE}" = "branch" ]; then
+            dest="branch/$(sanitize "${REF_NAME}")"
+          else
+            raw_ref="${INPUT_REF}"
+            case "${raw_ref}" in
+              refs/tags/*)
+                dest="$(sanitize "${raw_ref#refs/tags/}")"
+                ;;
+              refs/heads/*)
+                dest="branch/$(sanitize "${raw_ref#refs/heads/}")"
+                ;;
+              *)
+                if git ls-remote --exit-code --tags origin "refs/tags/${raw_ref}" >/dev/null 2>&1; then
+                  dest="$(sanitize "${raw_ref}")"
+                else
+                  dest="branch/$(sanitize "${raw_ref}")"
+                fi
+                ;;
+            esac
+          fi
+
+          if [ -z "${dest}" ]; then
+            echo "::error::Destination subpath resolved to empty string."
+            exit 1
+          fi
+
+          if ! printf '%s' "${dest}" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._/-]*$'; then
+            echo "::error::Invalid destination subpath '${dest}'."
+            exit 1
+          fi
+
+          case "/${dest}/" in
+            *//*/|*/./*|*/../*|/assets/*)
+              echo "::error::Destination subpath '${dest}' is reserved or invalid."
+              exit 1
+              ;;
+          esac
+
+          if printf '%s' "${dest}" | grep -Eq '(^|/)\.\.?($|/)|//'; then
+            echo "::error::Destination subpath '${dest}' must not contain '.' or '..' segments or '//'."
+            exit 1
+          fi
+
+          sha="$(git rev-parse HEAD)"
+          echo "destination=${dest}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "Resolved destination='${dest}' for commit=${sha}"
+
+      - name: Stage static site files
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html styles.css audio.js game.js _site/
+          if [ -d assets ]; then
+            cp -r assets _site/assets
+          fi
+          touch _site/.nojekyll
+
+      - name: Deploy subpath to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          publish_branch: gh-pages
+          destination_dir: ${{ steps.target.outputs.destination }}
+          keep_files: true
+          full_commit_message: "deploy(${{ steps.target.outputs.destination }}): ${{ steps.target.outputs.sha }}"
+
+      - name: Write published URL to job summary
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          DEST: ${{ steps.target.outputs.destination }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          echo "### Versioned Pages URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "- URL: https://${REPO_OWNER}.github.io/${REPO_NAME}/${DEST}/" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: \`${SHA}\`" >> "$GITHUB_STEP_SUMMARY"

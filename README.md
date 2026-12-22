@@ -33,9 +33,18 @@ Open [`index.html`](index.html) in any modern browser — no build step or serve
 
 ## Deployment (GitHub Pages)
 
-Merges and pushes to `main` automatically publish the static site via [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) (manual runs are also supported via **workflow_dispatch**).
+GitHub Pages serves from the **`gh-pages`** branch (`/`) so the latest `main` build stays at the root while tags, branches, and PR previews remain available at permanent subpaths:
+
+| Source | Path | URL | Workflow |
+| --- | --- | --- | --- |
+| `main` branch (push / dispatch) | `/` | `https://smudge1977.github.io/christmasdrop/` | [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) |
+| Release tags (e.g. `v1`) | `/<tag>/` | `https://smudge1977.github.io/christmasdrop/v1/` | [`.github/workflows/deploy-version.yml`](.github/workflows/deploy-version.yml) |
+| Pull requests | `/pr-<number>/` | `https://smudge1977.github.io/christmasdrop/pr-<number>/` | [`.github/workflows/deploy-qa.yml`](.github/workflows/deploy-qa.yml) |
+| Non-`main` branches | `/branch/<slug>/` | `https://smudge1977.github.io/christmasdrop/branch/<slug>/` | [`.github/workflows/deploy-version.yml`](.github/workflows/deploy-version.yml) |
+
+Historical tags, branches, or commits can also be published to a subpath via **Actions → Deploy Versioned Path (Tag / Branch) → Run workflow** (`ref` and optional `destination`).
 
 One-time repository setup:
 1. Open **Settings → Pages** in the GitHub repository.
-2. Under **Build and deployment → Source**, choose **GitHub Actions**.
-3. Once pushed to `main`, the game will be published at `https://smudge1977.github.io/christmasdrop/`.
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**, select **`gh-pages`** and **`/ (root)`**, and save.
+3. Once pushed to `main`, the latest game is published at `https://smudge1977.github.io/christmasdrop/`.
