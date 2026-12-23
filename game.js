@@ -72,8 +72,15 @@
     );
   }
 
+  // Detect small phone screens (portrait or landscape) to reduce obstacles
+  let smallPhone = false;
+  function checkSmallPhone() {
+    smallPhone = window.innerWidth <= 640 || window.innerHeight <= 500;
+  }
+
   // DPR crisp scaling
   function setupCanvas() {
+    checkSmallPhone();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
@@ -189,9 +196,9 @@
 
       // Timers
       elfTimer: 5.5,
-      rogueTimer: 3.4,
-      rudolphTimer: 12,
-      scrollSpeed: 68,
+      rogueTimer: smallPhone ? 5.2 : 3.4,
+      rudolphTimer: smallPhone ? 18 : 12,
+      scrollSpeed: smallPhone ? 54 : 68,
       scrollOffset: 0,
       smokeTimer: 0,
     };
@@ -217,7 +224,11 @@
     const wave = state.wave;
     const roll = Math.random();
     let chimneyType = "normal";
-    if (wave >= 2 && roll < Math.min(0.28, 0.12 + wave * 0.03)) {
+    const fireMinWave = smallPhone ? 3 : 2;
+    const fireChance = smallPhone
+      ? Math.min(0.16, 0.08 + wave * 0.02)
+      : Math.min(0.28, 0.12 + wave * 0.03);
+    if (wave >= fireMinWave && roll < fireChance) {
       chimneyType = "fire";
     } else if (roll > 0.8) {
       chimneyType = "golden";
@@ -277,8 +288,10 @@
 
   function spawnFormation() {
     const wave = state.wave;
-    const cols = Math.min(7, 4 + Math.floor((wave + 1) / 2));
-    const rows = wave >= 3 ? 2 : 1;
+    const cols = smallPhone
+      ? Math.min(5, 3 + Math.floor((wave + 1) / 3))
+      : Math.min(7, 4 + Math.floor((wave + 1) / 2));
+    const rows = wave >= (smallPhone ? 5 : 3) ? 2 : 1;
     const units = [];
     const spacingX = Math.min(126, (W - 220) / Math.max(1, cols - 1));
     const startX = (W - spacingX * (cols - 1)) / 2;
@@ -306,11 +319,13 @@
     state.formation = {
       offsetX: 0,
       dir: Math.random() < 0.5 ? 1 : -1,
-      speed: 42 + wave * 12,
-      baseY: wave >= 3 ? 256 : 272,
+      speed: smallPhone ? 32 + wave * 8 : 42 + wave * 12,
+      baseY: rows > 1 ? 256 : 272,
       bobPhase: 0,
       units,
-      fireTimer: Math.max(1.2, 2.8 - wave * 0.25),
+      fireTimer: smallPhone
+        ? Math.max(1.8, 3.6 - wave * 0.2)
+        : Math.max(1.2, 2.8 - wave * 0.25),
     };
   }
 
@@ -474,7 +489,9 @@
     state.wave += 1;
     state.waveDeliveries = 0;
     state.waveGoal = 8 + (state.wave - 1) * 3;
-    state.scrollSpeed = Math.min(132, 68 + (state.wave - 1) * 11);
+    state.scrollSpeed = smallPhone
+      ? Math.min(104, 54 + (state.wave - 1) * 8)
+      : Math.min(132, 68 + (state.wave - 1) * 11);
     state.waveBannerTimer = 2.6;
     if (state.wave % 2 === 1 && state.lives < MAX_LIVES) {
       state.lives += 1;
@@ -800,12 +817,14 @@
         x: shooter.x,
         y: shooter.y - 16,
         vx: clamp((s.x - shooter.x) * 0.22, -75, 75),
-        vy: -(165 + state.wave * 18),
+        vy: smallPhone ? -(125 + state.wave * 12) : -(165 + state.wave * 18),
         rot: rand(0, Math.PI * 2),
         r: 9,
       });
       shooter.bonkFlash = 0.22;
-      f.fireTimer = Math.max(0.95, rand(1.9, 3.2) - state.wave * 0.22);
+      f.fireTimer = smallPhone
+        ? Math.max(1.7, rand(3.0, 4.6) - state.wave * 0.18)
+        : Math.max(0.95, rand(1.9, 3.2) - state.wave * 0.22);
     }
 
     // Update upward hazards
@@ -829,12 +848,16 @@
     state.rogueTimer -= dt;
     if (state.rogueTimer <= 0) {
       spawnRogueReindeer();
-      state.rogueTimer = Math.max(2.0, rand(3.6, 6.0) - state.wave * 0.3);
+      state.rogueTimer = smallPhone
+        ? Math.max(3.6, rand(5.6, 8.2) - state.wave * 0.25)
+        : Math.max(2.0, rand(3.6, 6.0) - state.wave * 0.3);
     }
     state.rudolphTimer -= dt;
     if (state.wave >= 2 && state.rudolphTimer <= 0) {
       spawnRudolphGlare();
-      state.rudolphTimer = Math.max(10, rand(14, 21) - state.wave * 0.8);
+      state.rudolphTimer = smallPhone
+        ? Math.max(15, rand(20, 28) - state.wave * 0.6)
+        : Math.max(10, rand(14, 21) - state.wave * 0.8);
     }
 
     for (let i = state.rogues.length - 1; i >= 0; i--) {
