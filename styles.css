@@ -482,6 +482,61 @@ body {
   }
 }
 
+@media (max-width: 640px), (max-height: 500px) {
+  .viewport {
+    padding: 4px;
+  }
+  .cabinet {
+    gap: 4px;
+  }
+  .hud {
+    padding: 3px 5px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .hud-group {
+    gap: 4px;
+  }
+  .hud-pill {
+    height: 26px;
+    padding: 0 7px;
+    gap: 4px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .hud-label {
+    display: none;
+  }
+  .hud-score strong {
+    font-size: 13px;
+  }
+  .hud-pill:has(#hudBest),
+  #hudWindWrap {
+    display: none;
+  }
+  .sack-bar {
+    width: 34px;
+    height: 6px;
+  }
+  .mini-track {
+    width: 28px;
+    height: 6px;
+  }
+  .meter-icon {
+    font-size: 12px;
+  }
+  .hud-lives span {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 720px) {
   .hud {
     padding: 5px 6px;
